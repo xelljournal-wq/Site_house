@@ -8,3 +8,5 @@
 # Original photos and local tooling
 /_source/
 /.claude/
+/2026-11-30 *.jpg
+/*.png

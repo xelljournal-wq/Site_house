@@ -22,7 +22,7 @@ document.addEventListener("click", function (ev) {
     bar.className = "cookie";
     bar.setAttribute("role", "region");
     bar.setAttribute("aria-label", "Уведомление о cookie");
-    bar.innerHTML = '<p>Сайт использует cookie и Яндекс Метрику, чтобы понимать, как им пользуются. <a href="privacy.html">Подробнее</a></p><button type="button" class="btn btn--light">Понятно</button>';
+    bar.innerHTML = '<p>Сайт использует cookie и Яндекс Метрику, чтобы понимать, как им пользуются. <a href="/privacy.html">Подробнее</a></p><button type="button" class="btn">Понятно</button>';
     bar.querySelector("button").addEventListener("click", function () {
       try { localStorage.setItem(KEY, "1"); } catch (e) {}
       bar.remove();

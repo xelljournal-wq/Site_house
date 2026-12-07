@@ -1,0 +1,22 @@
+[Unit]
+Description=Приём заявок с сайта векторклимата.рф
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/vektor-leads/lead_server.py serve
+Restart=always
+RestartSec=3
+DynamicUser=yes
+StateDirectory=vektor-leads
+StateDirectoryMode=0700
+Environment=LEADS_DIR=/var/lib/vektor-leads
+LoadCredential=env:/etc/vektor-leads.env
+Environment=LEADS_ENV=%d/env
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
