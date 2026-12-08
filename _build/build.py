@@ -240,7 +240,10 @@ def head(title, desc, canonical, ld, preload="", robots=""):
   <meta name="description" content="{e(desc)}">
   <meta name="theme-color" content="#1C2124">
   <link rel="canonical" href="{canonical}">{rob}
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/assets/img/favicon-120.png" type="image/png" sizes="120x120">
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:site_name" content="Вектор климата">
