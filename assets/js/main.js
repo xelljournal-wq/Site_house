@@ -148,9 +148,7 @@
     els.forEach((el) => { if (el.getBoundingClientRect().top > innerHeight) { el.classList.add("rv-in"); io.observe(el); } });
   }
 
-  /* ---------------- Калькулятор и заявка ---------------- */
-  const plural = (n, f) => f[(n % 10 === 1 && n % 100 !== 11) ? 0 : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 1 : 2];
-  const money = (n) => n.toLocaleString("ru-RU").replace(/ /g, " ") + " ₽";
+  /* ---------------- Квиз и заявка ---------------- */
   const digits = (s) => String(s || "").replace(/\D/g, "");
   const normPhone = (s) => { let d = digits(s); if (d.length === 11 && (d[0] === "8" || d[0] === "7")) d = d.slice(1); return d; };
   const fmtPhone = (s) => {
@@ -192,7 +190,8 @@
     const btnNext = $("[data-next]", form);
     const btnSubmit = $("[data-submit]", form);
     const status = $("[data-status]", form);
-    const qty = $('[name="qty"]', form);
+    const LAST = steps.length;
+    const count = $("[data-count]", form);
     const phone = $('[name="phone"]', form);
     const fileInput = $("[data-files]", form);
     const fileList = $("[data-file-list]", form);
@@ -203,42 +202,23 @@
     let busy = false;
 
     const svc = () => byId[$('[name="service"]:checked', form)?.value];
+    const stage = () => $('[name="stage"]:checked', form)?.value || "";
 
-    const estimate = () => {
-      const s = svc();
-      const sum = $("[data-sum]", form);
-      const note = $("[data-sum-note]", form);
-      if (!s) return "";
-      if (s.price) {
-        const n = Math.max(1, Math.min(20, parseInt(qty.value, 10) || 1));
-        sum.textContent = "от " + money(s.price * n);
-        note.textContent = `${n} ${plural(n, s.unit)} × от ${money(s.price)}. Простой монтаж без лесов, точная цена после осмотра.`;
-      } else {
-        sum.textContent = s.id === "consult" ? "Подскажем по фото" : "По расчёту";
-        note.textContent = "Назовём ориентир по фото, точную стоимость — после осмотра.";
-      }
-      return sum.textContent;
-    };
-
-    const setupStep2 = () => {
-      const s = svc();
-      if (!s) return;
-      $("[data-q2]", form).textContent = s.price ? s.name : (s.id === "consult" ? "Расскажите, что беспокоит" : s.name);
-      $("[data-qty-wrap]", form).hidden = !s.price;
-      if (s.price) $("[data-qty-label]", form).textContent = `Сколько ${s.unit[2]}`;
-      $$("[data-detail]", form).forEach((g) => { g.hidden = g.dataset.detail !== s.detail; });
-      estimate();
-    };
+    // Квиз попал в экран — один раз за визит.
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { goalOnce("calc_view"); io.disconnect(); } }, { threshold: 0.4 });
+      io.observe(box);
+    }
 
     const show = (n, focus = true, track = true) => {
       cur = n;
       steps.forEach((st) => { const on = Number(st.dataset.step) === n; st.hidden = !on; st.classList.toggle("is-on", on); });
       prog.forEach((li, i) => li.classList.toggle("is-on", i < n));
+      if (count) count.textContent = `Шаг ${n} из ${LAST}`;
       btnBack.hidden = n === 1;
-      btnNext.hidden = n === 3;
-      btnSubmit.hidden = n !== 3;
+      btnNext.hidden = n === LAST;
+      btnSubmit.hidden = n !== LAST;
       status.hidden = true;
-      if (n === 2) setupStep2();
       if (focus) {
         const legend = $(`[data-step="${n}"] .calc__q`, form);
         legend?.setAttribute("tabindex", "-1");
@@ -253,7 +233,8 @@
 
     const validate = (n) => {
       if (n === 1) { const ok = !!svc(); err("service", !ok); return ok; }
-      if (n === 3) {
+      if (n === 2) { const ok = !!stage(); err("stage", !ok); return ok; }
+      if (n === LAST) {
         const p = normPhone(phone.value);
         const okPhone = p.length === 10 && /^[3-9]/.test(p);
         phone.classList.toggle("is-bad", !okPhone);
@@ -266,25 +247,23 @@
       return true;
     };
 
-    // Шаг 1: выбор услуги кликом сразу ведёт дальше; стрелками на клавиатуре — нет.
+    // Шаги 1 и 2: выбор кликом сразу ведёт дальше; стрелками на клавиатуре — нет.
     $$('[name="service"]', form).forEach((r) => {
       r.addEventListener("change", () => { err("service", false); goalOnce("calc_service", { service: r.value }); });
-      r.closest("label").addEventListener("click", (e) => { if (e.detail > 0) setTimeout(() => { if (svc()) show(2); }, 180); });
+      r.closest("label").addEventListener("click", (e) => { if (e.detail > 0) setTimeout(() => { if (cur === 1 && svc()) show(2); }, 180); });
+    });
+    $$('[name="stage"]', form).forEach((r) => {
+      r.addEventListener("change", () => err("stage", false));
+      r.closest("label").addEventListener("click", (e) => { if (e.detail > 0) setTimeout(() => { if (cur === 2 && stage()) show(3); }, 180); });
     });
     btnNext.addEventListener("click", () => { if (validate(cur)) show(cur + 1); });
     btnBack.addEventListener("click", () => show(cur - 1));
-
-    $$("[data-qty]", form).forEach((b) => b.addEventListener("click", () => {
-      qty.value = Math.max(1, Math.min(20, (parseInt(qty.value, 10) || 1) + Number(b.dataset.qty)));
-      estimate();
-    }));
-    qty.addEventListener("input", estimate);
 
     // Enter на первых шагах не отправляет форму, а ведёт дальше.
     form.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && e.target.tagName !== "TEXTAREA" && e.target.type !== "submit" && e.target.tagName !== "BUTTON") {
         e.preventDefault();
-        if (cur < 3) { if (validate(cur)) show(cur + 1); }
+        if (cur < LAST) { if (validate(cur)) show(cur + 1); }
       }
     });
 
@@ -297,7 +276,7 @@
     });
     phone.addEventListener("focus", () => { if (!phone.value) phone.value = "+7 ("; });
     phone.addEventListener("blur", () => { if (digits(phone.value).length <= 1) phone.value = ""; });
-    $$('[data-step="3"] input, [data-step="3"] textarea', form).forEach((i) => i.addEventListener("focus", () => goalOnce("form_start"), { once: true }));
+    $$(`[data-step="${LAST}"] input`, form).forEach((i) => i.addEventListener("focus", () => goalOnce("form_start"), { once: true }));
     $('[name="consent"]', form).addEventListener("change", () => err("consent", false));
 
     // Фото
@@ -340,12 +319,10 @@
       const s = svc();
       return [
         "Заявка с сайта векторклимата.рф",
-        s ? `Работа: ${s.name}` : "",
-        s && s.price ? `Количество: ${fd.get("qty")}` : "",
-        fd.get("roof") ? `Кровля: ${fd.get("roof")}` : "",
-        fd.get("wall") ? `Стена: ${fd.get("wall")}` : "",
+        s ? `Интересует: ${s.name}` : "",
+        fd.get("stage") ? `Дом: ${fd.get("stage")}` : "",
+        fd.get("city") ? `Где: ${fd.get("city")}` : "",
         fd.get("comment") ? `Задача: ${fd.get("comment")}` : "",
-        `Ориентир: ${estimate()}`,
         fd.get("name") ? `Имя: ${fd.get("name")}` : "",
         `Телефон: ${fd.get("phone")}`,
       ].filter(Boolean).join("\n");
@@ -389,8 +366,8 @@
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (busy || cur !== 3) return;
-      if (!validate(3)) return;
+      if (busy || cur !== LAST) return;
+      if (!validate(LAST)) return;
       busy = true;
       btnSubmit.disabled = true;
       const label = btnSubmit.textContent;
@@ -401,10 +378,8 @@
       const s = svc();
       fd.set("service", s ? s.id : "");
       fd.set("service_name", s ? s.name : "");
-      if (s && s.price) fd.set("qty", src.get("qty") || "1");
-      ["roof", "wall", "comment", "name", "website"].forEach((k) => { const v = src.get(k); if (v) fd.set(k, String(v).slice(0, 1000)); });
+      ["stage", "city", "comment", "name", "website"].forEach((k) => { const v = src.get(k); if (v) fd.set(k, String(v).slice(0, 1000)); });
       fd.set("phone", "+7" + normPhone(src.get("phone")));
-      fd.set("estimate", estimate());
       fd.set("page", location.pathname);
       fd.set("ref", document.referrer.slice(0, 300));
       const q = new URLSearchParams(location.search);
@@ -425,7 +400,7 @@
       } catch (_) { ok = false; }
 
       if (ok) {
-        goal("lead_sent", { service: s ? s.id : "", photos: files.length });
+        goal("lead_sent", { service: s ? s.id : "", stage: stage(), photos: files.length });
         finish(true);
       } else {
         goal("lead_error");

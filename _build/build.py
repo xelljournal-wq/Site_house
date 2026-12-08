@@ -8,7 +8,7 @@ import html, json, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOMAIN = "https://xn--80aaemplaikqwwh.xn--p1ai"
-V = "30"  # версия статики: менять при каждом изменении css/js
+V = "32"  # версия статики: менять при каждом изменении css/js
 
 PHONE = "+79638555008"
 PHONE_TXT = "+7 (963) 855-50-08"
@@ -188,13 +188,18 @@ SERVICES = [
 ]
 BY = {s["slug"]: s for s in SERVICES}
 
-CALC = {
-  "services": [{"id": s["slug"], "name": s["short"], "price": s.get("price"), "unit": list(s["unit"]) if s.get("unit") else None,
-                "detail": s["detail"]} for s in SERVICES] +
-              [{"id": "consult", "name": "Не знаю, что нужно", "price": None, "unit": None, "detail": "text"}],
-  "roofs": ["Гибкая черепица", "Металлочерепица", "Профнастил", "Фальц", "Плоская кровля", "Не знаю"],
-  "walls": ["Кирпич", "Газобетон", "Брус или бревно", "Каркас", "Не знаю"],
-}
+# Квиз: шаг 1 — что интересует (порядок и подписи для человека, id — slug услуги, чтобы страницы услуг
+# и кнопки «Рассчитать» выбирали нужный вариант), шаг 2 — этап дома, шаг 3 — населённый пункт, шаг 4 — контакты.
+QUIZ = [("ventilyaciya-v-chastnom-dome", "Вентиляция частного дома"),
+        ("ventvyhody-na-krovlyu", "Вентвыход на крышу"),
+        ("turbodeflektory", "Дефлектор или турбодефлектор"),
+        ("kozhuhi-dlya-dymohodov", "Кожух или колпак на трубу"),
+        ("kiv-125", "Приточный клапан в стену"),
+        ("ventilyaciya-gazovogo-kotla", "Вентиляция котельной"),
+        ("vytyazhka-v-chastnom-dome", "Вытяжка: кухня, санузел"),
+        ("consult", "Другое или нужна консультация")]
+STAGES = ["Уже построен", "Строится", "Пока планируется"]
+CALC = {"services": [{"id": sid, "name": name, "price": BY[sid].get("price") if sid in BY else None} for sid, name in QUIZ]}
 
 # Симптомы → услуги. Формулировки из блоков «Когда это нужно» на страницах услуг.
 PROBLEMS = [
@@ -334,61 +339,60 @@ def scripts():
 
 
 def lead_form(preselect=""):
-    """Пошаговый калькулятор с заявкой. Один и тот же на главной и страницах услуг."""
+    """Квиз из 4 шагов с заявкой. Один и тот же на главной и страницах услуг."""
+    def note(c):
+        if c["price"]:
+            return "от " + fmt(c["price"]) + " ₽"
+        return "подскажем, что подойдёт" if c["id"] == "consult" else "стоимость после осмотра"
     opts = "".join(
         f'''<label class="opt"><input type="radio" name="service" value="{c["id"]}"{" checked" if c["id"] == preselect else ""} required>
-          <span class="opt__body"><span class="opt__name">{e(c["name"])}</span><span class="opt__price">{"от " + fmt(c["price"]) + " ₽" if c["price"] else ("по расчёту" if c["id"] != "consult" else "подскажем по фото")}</span></span></label>'''
+          <span class="opt__body"><span class="opt__name">{e(c["name"])}</span><span class="opt__price">{note(c)}</span></span></label>'''
         for c in CALC["services"])
-    roofs = "".join(f'<label class="chip"><input type="radio" name="roof" value="{e(r)}"><span>{e(r)}</span></label>' for r in CALC["roofs"])
-    walls = "".join(f'<label class="chip"><input type="radio" name="wall" value="{e(r)}"><span>{e(r)}</span></label>' for r in CALC["walls"])
+    stages = "".join(
+        f'''<label class="opt opt--row"><input type="radio" name="stage" value="{e(x)}" required>
+          <span class="opt__body"><span class="opt__name">{e(x)}</span></span></label>''' for x in STAGES)
     return f'''<section class="calc" id="raschet" aria-labelledby="calc-title">
   <div class="wrap calc__grid">
     <div class="calc__intro">
       <p class="eyebrow">Расчёт стоимости</p>
-      <h2 class="h2" id="calc-title">Узнайте ориентир цены за&nbsp;минуту</h2>
-      <p class="lead">Выберите работу и количество: покажем цену по нашему прайсу. Оставьте телефон и, если удобно, фото — Ильяс перезвонит в рабочее время и уточнит детали.</p>
+      <h2 class="h2" id="calc-title">Рассчитаем стоимость вентиляции для&nbsp;вашего дома</h2>
+      <p class="lead">Ответьте на несколько простых вопросов, чтобы мы могли оценить вашу задачу. Ильяс перезвонит в рабочее время, уточнит детали и назовёт ориентир цены.</p>
       <ul class="calc__facts">
-        <li><b>Цены «от»</b> — за простой монтаж без лесов. Точную стоимость называем после осмотра.</li>
-        <li><b>Фото ускоряет расчёт:</b> крыша, труба или стена, где нужен выход.</li>
+        <li><b>4 коротких шага</b> — меньше минуты.</li>
+        <li><b>Точную стоимость называем после осмотра</b>, до начала работ. Цены «от» — за простой монтаж без лесов.</li>
+        <li><b>Фото ускоряет расчёт:</b> крыша, труба или стена, где нужен выход. Можно прикрепить на последнем шаге.</li>
         <li><b>Не хотите форму?</b> <a href="tel:{PHONE}" data-contact="phone-action">Позвоните</a> или <a href="{MAX}" target="_blank" rel="noopener" data-contact="max">напишите в MAX</a>.</li>
       </ul>
     </div>
 
     <div class="calc__box">
       <form class="calc__form" id="lead-form" novalidate data-calc>
-        <ol class="calc__progress" aria-hidden="true"><li class="is-on">Работа</li><li>Детали</li><li>Контакты</li></ol>
+        <div class="calc__top"><span class="calc__count" data-count>Шаг 1 из 4</span></div>
+        <ol class="calc__progress" aria-hidden="true"><li class="is-on">Задача</li><li>Дом</li><li>Адрес</li><li>Контакты</li></ol>
 
         <fieldset class="calc__step is-on" data-step="1">
-          <legend class="calc__q">Что нужно сделать?</legend>
+          <legend class="calc__q">Что вас интересует?</legend>
           <div class="opts">{opts}</div>
           <p class="calc__err" data-err="service" hidden>Выберите вариант, чтобы продолжить</p>
         </fieldset>
 
         <fieldset class="calc__step" data-step="2" hidden>
-          <legend class="calc__q" data-q2>Уточните детали</legend>
-          <div class="calc__qty" data-qty-wrap hidden>
-            <span class="calc__label" data-qty-label>Количество</span>
-            <div class="qty">
-              <button class="qty__btn" type="button" data-qty="-1" aria-label="Меньше"><svg aria-hidden="true"><use href="#i-minus"/></svg></button>
-              <input class="qty__val" type="number" name="qty" value="1" min="1" max="20" inputmode="numeric" aria-label="Количество">
-              <button class="qty__btn" type="button" data-qty="1" aria-label="Больше"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
-            </div>
-          </div>
-          <div class="calc__group" data-detail="roof" hidden><span class="calc__label">Кровля</span><div class="chips">{roofs}</div></div>
-          <div class="calc__group" data-detail="wall" hidden><span class="calc__label">Стена</span><div class="chips">{walls}</div></div>
-          <div class="calc__group" data-detail="text" hidden>
-            <label class="calc__label" for="f-comment">Что беспокоит или что нужно сделать</label>
-            <textarea class="field ym-disable-keys" id="f-comment" name="comment" rows="3" maxlength="1000" placeholder="Например: баня 4×5, нужна вытяжка из парилки"></textarea>
-          </div>
-          <div class="estimate" data-estimate aria-live="polite">
-            <span class="estimate__label">Ориентир</span>
-            <b class="estimate__sum" data-sum>—</b>
-            <span class="estimate__note" data-sum-note></span>
-          </div>
+          <legend class="calc__q">На каком этапе находится дом?</legend>
+          <div class="opts opts--one">{stages}</div>
+          <p class="calc__err" data-err="stage" hidden>Выберите вариант, чтобы продолжить</p>
         </fieldset>
 
         <fieldset class="calc__step" data-step="3" hidden>
-          <legend class="calc__q">Куда прислать расчёт?</legend>
+          <legend class="calc__q">Где находится объект?</legend>
+          <label class="fld"><span class="calc__label">Город или посёлок</span>
+            <input class="field ym-disable-keys" type="text" name="city" maxlength="80" autocomplete="address-level2" placeholder="Например: Берёзовский"></label>
+          <p class="calc__hint">Выезжаем по Екатеринбургу и до 200 км по Свердловской области.</p>
+          <label class="fld"><span class="calc__label">Коротко о задаче <small>необязательно</small></span>
+            <textarea class="field ym-disable-keys" id="f-comment" name="comment" rows="3" maxlength="1000" placeholder="Например: баня 4×5, нужна вытяжка из парилки"></textarea></label>
+        </fieldset>
+
+        <fieldset class="calc__step" data-step="4" hidden>
+          <legend class="calc__q">Как с вами связаться?</legend>
           <div class="fields">
             <label class="fld"><span class="calc__label">Телефон <i>*</i></span>
               <input class="field ym-disable-keys ym-hide-content" type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" required data-phone>
@@ -409,7 +413,7 @@ def lead_form(preselect=""):
         <div class="calc__nav">
           <button class="btn btn--line" type="button" data-back hidden><svg class="btn__ic" aria-hidden="true"><use href="#i-left"/></svg>Назад</button>
           <button class="btn btn--accent" type="button" data-next>Дальше<svg class="btn__ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
-          <button class="btn btn--accent" type="submit" data-submit hidden>Отправить заявку</button>
+          <button class="btn btn--accent" type="submit" data-submit hidden>Получить расчёт</button>
         </div>
         <p class="calc__status" data-status role="status" hidden></p>
       </form>
@@ -417,7 +421,7 @@ def lead_form(preselect=""):
       <div class="calc__done" data-done hidden tabindex="-1">
         <span class="calc__done-ic"><svg aria-hidden="true"><use href="#i-check"/></svg></span>
         <h3 class="h3" data-done-title>Заявка отправлена</h3>
-        <p data-done-text>Ильяс перезвонит в рабочее время: {HOURS}. Если срочно — позвоните сами.</p>
+        <p data-done-text>Ильяс перезвонит в рабочее время: {HOURS}, уточнит детали и назовёт ориентир стоимости. Если срочно — позвоните сами.</p>
         <div class="calc__done-actions" data-done-actions>
           <a class="btn btn--ink" href="tel:{PHONE}" data-contact="phone-action"><svg class="btn__ic" aria-hidden="true"><use href="#i-phone"/></svg>{PHONE_TXT}</a>
         </div>
@@ -464,9 +468,6 @@ def reviews_json():
 
 
 def index():
-    reviews = reviews_json()
-    n_rev = len(reviews)
-    all5 = all(int(r.get("rating", 5)) == 5 for r in reviews)
     min_price = min(s["price"] for s in SERVICES if s.get("price"))
 
     ld = {"@context": "https://schema.org", "@type": "HomeAndConstructionBusiness", "name": "Вектор климата",
@@ -502,7 +503,7 @@ def index():
 
     works = []
     for i, (n, w, h, alt, what, where) in enumerate(WORKS):
-        big = n + ("-1280" if os.path.exists(os.path.join(ROOT, f"assets/img/{n}-1280.webp")) else ("-960" if os.path.exists(os.path.join(ROOT, f"assets/img/{n}-960.webp")) else "-768"))
+        big = n + "-" + str(max(x for x in (1280, 960, 800, 768, 720, 480) if os.path.exists(os.path.join(ROOT, f"assets/img/{n}-{x}.webp"))))
         works.append(f'''<figure class="work work--{i + 1}">
         <button class="work__btn" type="button" data-full="/assets/img/{big}.webp" data-caption="{e(what)} · {e(where)}" aria-label="Открыть фото: {e(what)}">
           {pic(n, "(max-width: 760px) 92vw, 40vw", w, h, alt, widths=(480, 800, 960, 768, 1280))}
@@ -533,7 +534,6 @@ def index():
     faq_ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
         {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": re.sub("<[^>]+>", "", a)}} for q, a in faq]}
 
-    proof_rev = f"{n_rev} отзывов на Авито" + (", все на 5" if all5 else "")
     preload = '<link rel="preload" as="image" type="image/webp" href="/assets/img/casing-forest-800.webp" imagesrcset="/assets/img/casing-forest-480.webp 480w, /assets/img/casing-forest-800.webp 800w, /assets/img/casing-forest-960.webp 960w" imagesizes="(max-width: 900px) 100vw, 42vw">\n  '
 
     return f'''{head("Вентиляция частного дома в Екатеринбурге и области — Вектор климата",
@@ -547,14 +547,13 @@ def index():
   <div class="wrap hero__grid">
     <div class="hero__text">
       <p class="eyebrow">Только частные и загородные дома · {AREA}</p>
-      <h1 class="hero__title" id="hero-title">Вентиляция частного дома: без&nbsp;сырости, конденсата и&nbsp;запахов</h1>
-      <p class="hero__lead">Выводим вытяжку и стояк через кровлю, ставим приточные клапаны, дефлекторы и кожухи на трубы. Пришлите фото — назовём ориентир цены.</p>
+      <h1 class="hero__title" id="hero-title">Вентиляция частных домов под&nbsp;ключ</h1>
+      <p class="hero__lead">Подберём решение для вашего дома, рассчитаем стоимость и&nbsp;выполним монтаж с&nbsp;учётом особенностей объекта.</p>
       <div class="hero__cta">
-        <a class="btn btn--accent btn--lg" href="#raschet" data-goal="cta_calc">Рассчитать стоимость<svg class="btn__ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-        <a class="btn btn--line btn--lg" href="#works">Посмотреть работы</a>
+        <a class="btn btn--accent btn--lg" href="#raschet" data-goal="cta_calc">Получить расчёт стоимости<svg class="btn__ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn--line btn--lg" href="#works" data-goal="cta_works">Посмотреть наши работы</a>
       </div>
       <ul class="proof">
-        <li><span class="proof__stars" aria-hidden="true"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></span><a href="#reviews">{proof_rev}</a></li>
         <li>Цены от {fmt(min_price)} ₽</li>
         <li><a href="tel:{PHONE}" data-contact="phone">{PHONE_TXT}</a> <span class="proof__muted" data-contact="hours">{HOURS}</span></li>
       </ul>
@@ -584,6 +583,16 @@ def index():
       <p class="lead">Цена «от» — за простой монтаж без лесов. Точную стоимость назовём после осмотра, до начала работ.</p>
     </div>
     <ul class="svcs__list">{rows}</ul>
+    <div class="factors">
+      <h3 class="factors__h">От чего зависит итоговая цена</h3>
+      <ul class="factors__list">
+        <li><b>Доступ и высота.</b> Цена «от» — за простой монтаж без лесов.</li>
+        <li><b>Покрытие и стена.</b> Тип кровли, материал и толщина стены.</li>
+        <li><b>Количество.</b> Сколько выходов, клапанов или шахт нужно сделать.</li>
+        <li><b>Материал и размер.</b> Диаметр, сечение шахты, оголовок или зонт.</li>
+      </ul>
+      <p class="factors__note">Ориентир назовём по фото, точную стоимость — после осмотра, до начала работ.</p>
+    </div>
   </div>
 </section>
 
@@ -609,20 +618,34 @@ def index():
 <section class="sec process" id="process" aria-labelledby="process-title">
   <div class="wrap">
     <div class="sec__head"><p class="eyebrow">Как мы работаем</p><h2 class="h2" id="process-title">Сначала разбираемся, потом считаем, потом&nbsp;монтаж</h2></div>
-    <ol class="steps">
-      <li class="step"><span class="step__n">01</span><h3 class="h3">Заявка или звонок</h3><p>Рассказываете, что беспокоит. Фото крыши или стены сразу ускоряет дело.</p></li>
-      <li class="step"><span class="step__n">02</span><h3 class="h3">Ориентир по фото</h3><p>Называем примерную стоимость и что подойдёт вашему дому.</p></li>
-      <li class="step"><span class="step__n">03</span><h3 class="h3">Осмотр и расчёт</h3><p>Замеры, схема и понятный расчёт до начала работ. Только то, что нужно.</p></li>
-      <li class="step"><span class="step__n">04</span><h3 class="h3">Монтаж</h3><p>Аккуратный монтаж, уборка после работ, объясняем, как пользоваться.</p></li>
+    <ol class="steps steps--5">
+      <li class="step"><span class="step__n">01</span><h3 class="h3">Заявка</h3><p>Через форму расчёта, по телефону или в MAX. Рассказываете, что нужно или что беспокоит.</p></li>
+      <li class="step"><span class="step__n">02</span><h3 class="h3">Ориентир по фото</h3><p>По фото крыши, трубы или стены называем примерную стоимость и что подойдёт дому.</p></li>
+      <li class="step"><span class="step__n">03</span><h3 class="h3">Осмотр и замер</h3><p>Смотрим кровлю, стены и каналы, проверяем тягу, делаем замеры.</p></li>
+      <li class="step"><span class="step__n">04</span><h3 class="h3">Расчёт до работ</h3><p>Называем точную стоимость до начала работ. Только то, что нужно.</p></li>
+      <li class="step"><span class="step__n">05</span><h3 class="h3">Монтаж и проверка</h3><p>Монтируем, проверяем тягу, убираем за собой и объясняем, как пользоваться.</p></li>
     </ol>
+  </div>
+</section>
+
+<section class="sec alt" aria-labelledby="alt-title">
+  <div class="wrap alt__box">
+    <div class="alt__text">
+      <h2 class="h3" id="alt-title">Не знаете, что именно вам нужно?</h2>
+      <p>Отправьте фотографию объекта — поможем разобраться. Крыша, труба, стена или помещение: по фото подскажем решение и ориентир цены.</p>
+    </div>
+    <div class="alt__cta">
+      {btn_max("btn btn--ink", "Отправить фото в MAX")}
+      <a class="btn btn--line" href="#raschet" data-calc-pick="consult" data-goal="cta_calc">Прикрепить фото к заявке</a>
+    </div>
   </div>
 </section>
 
 <section class="sec reviews" id="reviews" aria-labelledby="reviews-title">
   <div class="wrap">
     <div class="sec__head sec__head--row">
-      <div><p class="eyebrow">Отзывы с Авито</p><h2 class="h2" id="reviews-title">{n_rev} отзывов{" — все на&nbsp;5&nbsp;звёзд" if all5 else ""}</h2></div>
-      <div class="reviews__side"><p class="lead">Переносим отзывы из профиля без редактуры.</p><a class="link" href="{AVITO}" target="_blank" rel="noopener" data-contact="avito">Все отзывы на Авито<svg aria-hidden="true"><use href="#i-out"/></svg></a></div>
+      <div><p class="eyebrow">Отзывы</p><h2 class="h2" id="reviews-title">Отзывы наших клиентов</h2></div>
+      <div class="reviews__side"><p class="lead">Мнения заказчиков о выполненных работах. Перенесены из профиля на Авито без редактуры.</p><a class="link" href="{AVITO}" target="_blank" rel="noopener" data-contact="avito">Все отзывы на Авито<svg aria-hidden="true"><use href="#i-out"/></svg></a></div>
     </div>
     <div class="rv" data-carousel>
       <div class="rv__track" data-reviews tabindex="0" aria-label="Отзывы клиентов, прокрутите вбок"></div>
@@ -700,7 +723,7 @@ def service_page(s):
       <p class="hero__lead">{e(s["lead"])}</p>
       {price}
       <div class="hero__cta">
-        <a class="btn btn--accent btn--lg" href="#raschet" data-goal="cta_calc">Рассчитать стоимость<svg class="btn__ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn--accent btn--lg" href="#raschet" data-goal="cta_calc">Получить расчёт стоимости<svg class="btn__ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         <a class="btn btn--line btn--lg" href="tel:{PHONE}" data-contact="phone-action"><svg class="btn__ic" aria-hidden="true"><use href="#i-phone"/></svg>{PHONE_TXT}</a>
       </div>
       <p class="shero__spec">{e(s["spec"])}</p>
@@ -749,7 +772,7 @@ def privacy():
   <h2>2. Какие данные мы получаем</h2>
   <ul>
     <li>номер телефона и имя, если вы его указали;</li>
-    <li>сведения о доме и работах из формы расчёта: услуга, количество, тип кровли или стены, комментарий;</li>
+    <li>сведения о доме и работах из формы расчёта: что интересует, этап строительства дома, населённый пункт, комментарий;</li>
     <li>фотографии, которые вы прикрепили к заявке;</li>
     <li>технические сведения о заявке: страница сайта, рекламный источник перехода (метки utm, yclid), IP-адрес и тип браузера — чтобы защищаться от спама;</li>
     <li>сведения, которые вы сообщили по телефону или в MAX.</li>

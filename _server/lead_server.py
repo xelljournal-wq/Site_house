@@ -163,7 +163,7 @@ def deliver(text, subject, photos):
 
 # ---------------------------------------------------------------- заявка
 PHONE_RE = re.compile(r"^\+7[3-9]\d{9}$")
-LABELS = [("service_name", "Работа"), ("qty", "Количество"), ("roof", "Кровля"), ("wall", "Стена"),
+LABELS = [("service_name", "Работа"), ("stage", "Дом"), ("city", "Где"), ("qty", "Количество"), ("roof", "Кровля"), ("wall", "Стена"),
           ("estimate", "Ориентир"), ("comment", "Комментарий"), ("name", "Имя"), ("phone", "Телефон"),
           ("page", "Страница"), ("utm_source", "utm_source"), ("utm_campaign", "utm_campaign"),
           ("utm_term", "utm_term"), ("yclid", "yclid")]
