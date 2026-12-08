@@ -26,4 +26,11 @@ PY
   nginx -t && systemctl reload nginx
   sleep 1; curl -s https://xn--80aaemplaikqwwh.xn--p1ai/api/lead/health || true; echo
   systemctl is-active vektor-leads'
+# Сообщаем Яндексу о страницах (IndexNow): ключ — файл <ключ>.txt в корне сайта
+KEY=$(ls | grep -E '^[0-9a-f]{32}\.txt$' | head -1 | sed 's/\.txt$//')
+if [ -n "$KEY" ]; then
+  URLS=$(python3 -c "import re;print(','.join('\"'+u+'\"' for u in re.findall(r'<loc>([^<]+)</loc>',open('sitemap.xml').read())))")
+  curl -s -o /dev/null -w "IndexNow: %{http_code}\n" -X POST https://yandex.com/indexnow -H 'Content-Type: application/json; charset=utf-8' \
+    -d "{\"host\":\"xn--80aaemplaikqwwh.xn--p1ai\",\"key\":\"$KEY\",\"keyLocation\":\"https://xn--80aaemplaikqwwh.xn--p1ai/$KEY.txt\",\"urlList\":[$URLS]}"
+fi
 echo "Готово. Каналы доставки: ssh -t vektor bash /opt/vektor-leads/configure.sh"
