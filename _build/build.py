@@ -8,7 +8,7 @@ import html, json, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOMAIN = "https://xn--80aaemplaikqwwh.xn--p1ai"
-V = "32"  # версия статики: менять при каждом изменении css/js
+V = "33"  # версия статики: менять при каждом изменении css/js
 
 PHONE = "+79638555008"
 PHONE_TXT = "+7 (963) 855-50-08"
@@ -651,7 +651,7 @@ def index():
       <div class="rv__track" data-reviews tabindex="0" aria-label="Отзывы клиентов, прокрутите вбок"></div>
       <div class="rv__ctrl"><button class="icon-btn icon-btn--line" type="button" data-prev aria-label="Предыдущие отзывы"><svg aria-hidden="true"><use href="#i-left"/></svg></button><button class="icon-btn icon-btn--line" type="button" data-next aria-label="Следующие отзывы"><svg aria-hidden="true"><use href="#i-right"/></svg></button></div>
     </div>
-    <template id="review-tpl"><article class="rv__card"><span class="rv__stars" aria-label="Оценка 5 из 5"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></span><p class="rv__text"></p><footer class="rv__who"><b class="rv__name"></b><small class="rv__meta"></small></footer></article></template>
+    <template id="review-tpl"><article class="rv__card"><span class="rv__stars" role="img" aria-label="Оценка 5 из 5"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></span><p class="rv__text"></p><footer class="rv__who"><b class="rv__name"></b><small class="rv__meta"></small></footer></article></template>
   </div>
 </section>
 
@@ -798,6 +798,31 @@ def privacy():
 '''
 
 
+def notfound():
+    """Страница 404: nginx отдаёт её на любой несуществующий адрес (error_page 404 /404.html)."""
+    url = f"{DOMAIN}/404.html"
+    ld = {"@context": "https://schema.org", "@type": "WebPage", "name": "Страница не найдена", "url": url}
+    links = "".join(f'<li><a href="/uslugi/{s["slug"]}/">{e(s["nav"])}</a></li>' for s in SERVICES)
+    return f'''{head("Страница не найдена — Вектор климата", "Такой страницы нет. Перейдите на главную или выберите услугу.", url, ld, robots="noindex, follow")}
+<body>
+{header(False, "/#raschet")}
+<main id="main" class="legal">
+  <p class="eyebrow">Ошибка 404</p>
+  <h1>Такой страницы нет</h1>
+  <p>Возможно, ссылка устарела или в адресе опечатка. Всё о вентиляции частного дома — на главной, а расчёт стоимости займёт минуту.</p>
+  <p style="display:flex;flex-wrap:wrap;gap:12px;margin:24px 0 32px"><a class="btn btn--accent" href="/#raschet" data-goal="cta_calc">Рассчитать стоимость</a><a class="btn btn--line" href="/">На главную</a></p>
+  <h2>Услуги</h2>
+  <ul>{links}</ul>
+  <p>Или позвоните: <a href="tel:{PHONE}">{PHONE_TXT}</a>, Пн–Пт, 8:00–18:00.</p>
+</main>
+{footer()}
+{dock("/#raschet")}
+{scripts()}
+</body>
+</html>
+'''
+
+
 def main():
     open(os.path.join(ROOT, "index.html"), "w", encoding="utf-8").write(index())
     print("ok index")
@@ -808,6 +833,8 @@ def main():
         print("ok", s["slug"])
     open(os.path.join(ROOT, "privacy.html"), "w", encoding="utf-8").write(privacy())
     print("ok privacy")
+    open(os.path.join(ROOT, "404.html"), "w", encoding="utf-8").write(notfound())
+    print("ok 404")
     urls = [("/", "1.0")] + [(f"/uslugi/{s['slug']}/", "0.8") for s in SERVICES] + [("/privacy.html", "0.2")]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     sm += "".join(f"  <url><loc>{DOMAIN}{u}</loc><priority>{p}</priority></url>\n" for u, p in urls)

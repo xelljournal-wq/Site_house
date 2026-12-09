@@ -23,14 +23,21 @@ import sys; p=sys.argv[1]; s=open(p).read(); blk=open("/tmp/nginx-lead.conf").re
 s=s.replace("    location / {", blk+"\n    location / {", 1); open(p,"w").write(s)
 PY
   fi
+  # Своя страница 404 вместо стандартной nginx
+  if ! grep -q "error_page 404" "$CONF"; then
+    cp "$CONF" /root/nginx-site.bak404
+    sed -i "0,/    charset utf-8;/s//    charset utf-8;\n    error_page 404 \/404.html;/" "$CONF"
+  fi
   nginx -t && systemctl reload nginx
   sleep 1; curl -s https://xn--80aaemplaikqwwh.xn--p1ai/api/lead/health || true; echo
   systemctl is-active vektor-leads'
-# Сообщаем Яндексу о страницах (IndexNow): ключ — файл <ключ>.txt в корне сайта
+# Сообщаем Яндексу и Bing о страницах (IndexNow): ключ — файл <ключ>.txt в корне сайта
 KEY=$(ls | grep -E '^[0-9a-f]{32}\.txt$' | head -1 | sed 's/\.txt$//')
 if [ -n "$KEY" ]; then
   URLS=$(python3 -c "import re;print(','.join('\"'+u+'\"' for u in re.findall(r'<loc>([^<]+)</loc>',open('sitemap.xml').read())))")
-  curl -s -o /dev/null -w "IndexNow: %{http_code}\n" -X POST https://yandex.com/indexnow -H 'Content-Type: application/json; charset=utf-8' \
-    -d "{\"host\":\"xn--80aaemplaikqwwh.xn--p1ai\",\"key\":\"$KEY\",\"keyLocation\":\"https://xn--80aaemplaikqwwh.xn--p1ai/$KEY.txt\",\"urlList\":[$URLS]}"
+  for EP in https://yandex.com/indexnow https://www.bing.com/indexnow; do
+    curl -s -o /dev/null -w "IndexNow $EP: %{http_code}\n" -X POST "$EP" -H 'Content-Type: application/json; charset=utf-8' \
+      -d "{\"host\":\"xn--80aaemplaikqwwh.xn--p1ai\",\"key\":\"$KEY\",\"keyLocation\":\"https://xn--80aaemplaikqwwh.xn--p1ai/$KEY.txt\",\"urlList\":[$URLS]}"
+  done
 fi
 echo "Готово. Каналы доставки: ssh -t vektor bash /opt/vektor-leads/configure.sh"
