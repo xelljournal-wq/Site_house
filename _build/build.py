@@ -15,6 +15,7 @@ PHONE_TXT = "+7 (963) 855-50-08"
 HOURS = "Пн–Пт, 8:00–18:00"
 MAX = "https://max.ru/u/f9LHodD0cOJ-I2c5GvvgMV4BQCZMem87lvZ4GcqRK_pRCQoFt9h_9IcK-Cg"
 AVITO = "https://www.avito.ru/user/4b0811a6f3a4abbb8cac58a69ba3a711/profile"
+YA_REVIEW = "https://yandex.ru/maps/org/109398921881/reviews/?add-review=true"
 AREA = "Екатеринбург и до 200 км"
 
 e = html.escape
@@ -315,6 +316,7 @@ def footer():
         <li><span data-contact="hours">{HOURS}</span></li>
         <li><a href="{MAX}" target="_blank" rel="noopener" data-contact="max">Написать в MAX</a></li>
         <li><a href="{AVITO}" target="_blank" rel="noopener" data-contact="avito">Профиль на Авито</a></li>
+        <li><a href="{YA_REVIEW}" target="_blank" rel="noopener" data-goal="review">Оставить отзыв</a></li>
       </ul>
     </div>
   </div>
@@ -645,7 +647,7 @@ def index():
   <div class="wrap">
     <div class="sec__head sec__head--row">
       <div><p class="eyebrow">Отзывы</p><h2 class="h2" id="reviews-title">Отзывы наших клиентов</h2></div>
-      <div class="reviews__side"><p class="lead">Мнения заказчиков о выполненных работах. Перенесены из профиля на Авито без редактуры.</p><a class="link" href="{AVITO}" target="_blank" rel="noopener" data-contact="avito">Все отзывы на Авито<svg aria-hidden="true"><use href="#i-out"/></svg></a></div>
+      <div class="reviews__side"><p class="lead">Мнения заказчиков о выполненных работах. Перенесены из профиля на Авито без редактуры.</p><a class="btn btn--ink btn--sm" href="{YA_REVIEW}" target="_blank" rel="noopener" data-goal="review"><svg class="btn__ic" aria-hidden="true"><use href="#i-star"/></svg>Оставить отзыв на Яндекс Картах</a><a class="link" href="{AVITO}" target="_blank" rel="noopener" data-contact="avito">Все отзывы на Авито<svg aria-hidden="true"><use href="#i-out"/></svg></a></div>
     </div>
     <div class="rv" data-carousel>
       <div class="rv__track" data-reviews tabindex="0" aria-label="Отзывы клиентов, прокрутите вбок"></div>
