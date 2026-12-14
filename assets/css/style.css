@@ -427,7 +427,8 @@ textarea.field { resize: vertical; min-height: 96px; }
 .cookie p { flex: 1; }
 .cookie a { color: var(--on-dark); }
 .cookie .btn { flex: none; background: var(--paper); color: var(--ink); --h: 40px; padding: 0 16px; }
-@media (max-width: 899px) { .cookie { bottom: calc(86px + env(safe-area-inset-bottom)); } }
+@media (max-width: 899px) { .dock.is-on ~ .cookie { bottom: calc(86px + env(safe-area-inset-bottom)); } }
+.menu-open .cookie { display: none; }
 
 /* ---------- privacy page (legacy classes) ---------- */
 .legal { max-width: 760px; margin: 0 auto; padding: 48px var(--pad) 96px; }
