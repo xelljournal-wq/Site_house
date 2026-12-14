@@ -8,7 +8,7 @@ import html, json, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOMAIN = "https://xn--80aaemplaikqwwh.xn--p1ai"
-V = "33"  # версия статики: менять при каждом изменении css/js
+V = "34"  # версия статики: менять при каждом изменении css/js
 
 PHONE = "+79638555008"
 PHONE_TXT = "+7 (963) 855-50-08"

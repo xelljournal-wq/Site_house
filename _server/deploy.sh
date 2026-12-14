@@ -6,7 +6,8 @@ python3 _build/build.py
 rsync -az --delete \
   --exclude .git --exclude .claude --exclude _source --exclude _build --exclude _server \
   --exclude README.md --exclude .gitignore --exclude '2026-11-23 *.jpg' --exclude '2026-11-30 *.jpg' \
-  --exclude '*.png' --exclude '*.textClipping' --exclude .DS_Store \
+  --exclude '/*.png' --exclude '*.textClipping' --exclude .DS_Store \
+  --exclude '/*.jpg' --exclude /direct-foto --exclude /.playwright-mcp \
   ./ vektor:/var/www/vektorklimata/
 ssh vektor 'mkdir -p /opt/vektor-leads'
 scp -q _server/lead_server.py _server/configure.sh vektor:/opt/vektor-leads/
